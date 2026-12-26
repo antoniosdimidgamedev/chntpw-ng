@@ -1,0 +1,10 @@
+docs/
+*.o
+chntpw-ng
+debian/chntpw-ng/
+debian/.debhelper/
+debian/files
+debian/chntpw-ng.substvars
+debian/debhelper-build-stamp
+*.deb
+

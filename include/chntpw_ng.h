@@ -5,7 +5,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-#define CHNTPW_NG_VERSION "1.1.2"
+#define CHNTPW_NG_VERSION "1.1.3"
 
 /* ---------- REGF layout ---------- */
 #define HIVE_BASE           0x1000u     /* first hbin starts here */

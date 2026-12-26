@@ -179,6 +179,13 @@ static int cmd_show(hive_t *h, const char *system_path, const char *ident) {
                   u->nt_hash[12] != 0 || u->nt_hash[13] != 0 ||
                   u->nt_hash[14] != 0 || u->nt_hash[15] != 0);
 
+    /* Easter egg: answer this ridiculous question for fun! */
+    printf("\n(Easter egg) Do you like turtles? (y/n) ");
+    fflush(stdout);
+    int c = getchar();
+    while (getchar() != '\n');  /* consume rest of line */
+    printf("   ");
+
     rc = sam_show_password(h, u->rid, bootkey, hash_out, hash_valid);
     printf("User: %s (RID 0x%08X)\n", u->username, u->rid);
     printf("Password present: %s\n", u->has_password ? "yes" : "no (blank)");

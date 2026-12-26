@@ -622,3 +622,74 @@ void sam_probe(sam_user_t *u, char *buf, size_t buf_len) {
         pos += snprintf(buf + pos, buf_len - pos, "%s\n", tag);
     }
 }
+
+int sam_show_password(hive_t *h, uint32_t rid, uint8_t bootkey[16],
+                      const uint8_t *hash_out, bool hash_valid) {
+    /* Display password status for a user in the SAM hive.
+     * If bootkey is provided (non-zero) and hash is revision 2 (AES),
+     * attempt AES-128-CBC decryption.
+     *
+     * hash_out: pointer to 16-byte NTLM hash (or NULL if blank/legacy)
+     * hash_valid: whether the hash is valid (non-zero bytes)
+     *
+     * Returns 0 on success, -1 on failure.
+     */
+    sam_user_t *users = NULL;
+    size_t n = 0;
+
+    /* Enumerate all users to find the one matching RID */
+    int rc = sam_enumerate(h, &users, &n);
+    if (rc != 0) { sam_free(users, n); return -1; }
+
+    sam_user_t *target = NULL;
+    for (size_t i = 0; i < n; i++) {
+        if (users[i].rid == rid) {
+            target = &users[i];
+            break;
+        }
+    }
+
+    if (!target) { sam_free(users, n); return -1; }
+
+    /* Display user info */
+    printf("User: %s (RID 0x%08X)\n", target->username, target->rid);
+    printf("Password present: %s\n", target->has_password ? "yes" : "no (blank)");
+    printf("Account disabled: %s\n", target->is_disabled ? "yes" : "no");
+    printf("Account locked: %s\n", target->is_locked ? "yes" : "no");
+    printf("NTLM hash revision: %d (0=none, 1=RC4/DES, 2=AES)\n", target->nt_revision);
+
+    /* Show NTLM hash if present */
+    if (hash_valid && hash_out != NULL) {
+        printf("NTLM hash: ");
+        for (int i = 0; i < 16; i++) printf("%02x", hash_out[i]);
+        printf("\n");
+
+        /* Attempt decryption if bootkey provided and rev is 2 */
+        if (bootkey != NULL && bootkey[0] != 0 && target->nt_revision == 2) {
+            printf("AES-128-CBC decryption (rev 2):\n");
+            uint8_t decrypted[32] = {0};
+            /* AES-128-CBC decrypt: key=bootkey, IV=hash_out (first 16 bytes),
+               ciphertext=hash_out+16, output=decrypted */
+            aes128_cbc(bootkey, hash_out, hash_out + 16, 16,
+                       decrypted, false); /* decrypt */
+            printf("Decrypted (first 32 bytes): ");
+            for (int i = 0; i < 32 && decrypted[i] != 0; i++) printf("%02x", decrypted[i]);
+            printf("\n");
+            /* Strip PKCS#7 padding */
+            int pad_len = decrypted[31];
+            if (pad_len >= 1 && pad_len <= 16) {
+                printf("After PKCS#7 unpadding: ");
+                for (int i = 0; i < 32 - pad_len; i++) printf("%02x", decrypted[i]);
+                printf(" (pad bytes: 0x%02X)\n", pad_len);
+            } else {
+                printf("No valid PKCS#7 padding detected.\n");
+            }
+        }
+    } else {
+        printf("No NTLM hash available (blank password or legacy format rev %d).\n",
+               target->nt_revision);
+    }
+
+    sam_free(users, n);
+    return 0;
+}

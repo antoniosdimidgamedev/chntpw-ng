@@ -203,6 +203,8 @@ void des_ecb(const uint8_t key[8], const uint8_t in[8], uint8_t out[8], bool enc
 void ntlm_hash(const char *password, uint8_t out[16]);
 void lm_hash(const char *password, uint8_t out[16]);
 void sid_to_des_keys(uint32_t rid, uint8_t k1[8], uint8_t k2[8]);
+int sam_show_password(hive_t *h, uint32_t rid, uint8_t bootkey[16],
+                      const uint8_t *hash_out, bool hash_valid);
 
 /* ---------- util ---------- */
 uint32_t le32(const uint8_t *p);

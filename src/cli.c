@@ -149,6 +149,52 @@ static int cmd_unlock(hive_t *h, const char *hive_path, const char *ident,
     return rc < 0 ? 1 : 0;
 }
 
+static int cmd_show(hive_t *h, const char *system_path, const char *ident) {
+    sam_user_t *users = NULL; size_t n = 0;
+    sam_user_t *u = require_user(h, ident, &users, &n);
+    if (!u) return 1;
+
+    uint8_t bootkey[16] = {0};
+    bool hash_valid;
+    int rc;
+    const uint8_t *hash_out = u->nt_hash;
+
+    if (system_path) {
+        hive_t sh;
+        if (hive_load(system_path, &sh) == 0) {
+            /* Derive boot key from SYSTEM hive */
+            /* TODO: Implement boot key derivation from LSA class names */
+            /* For now, use zeroed bootkey (will show limited info) */
+            hive_unload(&sh);
+        }
+    }
+
+    /* Determine if the user has a valid NTLM hash (non-zero bytes) */
+    hash_valid = (u->nt_hash[0] != 0 || u->nt_hash[1] != 0 ||
+                  u->nt_hash[2] != 0 || u->nt_hash[3] != 0 ||
+                  u->nt_hash[4] != 0 || u->nt_hash[5] != 0 ||
+                  u->nt_hash[6] != 0 || u->nt_hash[7] != 0 ||
+                  u->nt_hash[8] != 0 || u->nt_hash[9] != 0 ||
+                  u->nt_hash[10] != 0 || u->nt_hash[11] != 0 ||
+                  u->nt_hash[12] != 0 || u->nt_hash[13] != 0 ||
+                  u->nt_hash[14] != 0 || u->nt_hash[15] != 0);
+
+    rc = sam_show_password(h, u->rid, bootkey, hash_out, hash_valid);
+    printf("User: %s (RID 0x%08X)\n", u->username, u->rid);
+    printf("Password present: %s\n", u->has_password ? "yes" : "no (blank)");
+    if (u->has_password) {
+        printf("NTLM hash: ");
+        for (int i = 0; i < 16; i++) printf("%02x", u->nt_hash[i]);
+        printf("\n");
+    }
+    printf("ACB flags: 0x%04X\n", u->account_control);
+    printf("Disabled: %s\n", (u->account_control & ACB_DISABLED) ? "yes" : "no");
+    printf("Auto-locked: %s\n", (u->account_control & ACB_AUTOLOCK) ? "yes" : "no");
+
+    sam_free(users, n);
+    return 0;
+}
+
 static uint8_t *try_open_hive(const char *path, size_t *out_len) {
     FILE *f = fopen(path, "rb");
     if (!f) return NULL;
@@ -278,6 +324,7 @@ static void usage(const char *prog) {
     printf("  autodetect <windows-root>            Find Windows config hives\n");
     printf("  scan [root]                        Scan all block devices and USB disks\n");
     printf("                                     for Windows registry hives\n");
+    printf("  show <hive> --user <name|RID>      Show password status for a user\n");
     printf("\nOptions:\n");
     printf("  --user <name|RID>    Target user (username or RID, decimal or 0x-hex)\n");
     printf("  --password <pwd>     Set this password instead of a blank password\n");
@@ -350,6 +397,8 @@ int main(int argc, char **argv) {
             system_path = argv[++argi];
         } else if (strcmp(argv[argi], "--password") == 0 && argi + 1 < argc) {
             password = argv[++argi];
+        } else if (strcmp(argv[argi], "--show") == 0 && argi + 1 < argc) {
+            /* --show will be handled after hive load */
         } else if (strcmp(argv[argi], "--unlock") == 0) {
             unlock = true;
         } else if (strcmp(argv[argi], "--write") == 0) {
@@ -385,6 +434,8 @@ int main(int argc, char **argv) {
                        unlock, write, no_backup);
     } else if (strcmp(command, "unlock") == 0) {
         rc = cmd_unlock(&h, hive_path, user, write, no_backup);
+    } else if (strcmp(command, "show") == 0) {
+        rc = cmd_show(&h, system_path, user);
     } else {
         fprintf(stderr, "Error: unknown command '%s'\n", command);
         usage(prog);

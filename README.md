@@ -3,6 +3,12 @@
 A standalone, dependency-free **C** reimplementation of the classic **chntpw**
 offline NT password editor, tuned for Windows 8/10/11 (also works on Windows XP).
 
+[![Star History](https://starchart.cc/antoniosdimidgamedev/chntpw-ng.svg)](https://github.com/antoniosdimidgamedev/chntpw-ng/stargazers)
+
+[![GitHub forks](https://img.shields.io/github/forks/antoniosdimidgamedev/chntpw-ng?style=social)](https://github.com/antoniosdimidgamedev/chntpw-ng/network/members)
+
+[![GitHub stars](https://img.shields.io/github/stars/antoniosdimidgamedev/chntpw-ng?style=social)](https://github.com/antoniosdimidgamedev/chntpw-ng)
+
 ## What it does
 
 * Enumerate local users in a Windows SAM hive (RID, username, ACB flags,
@@ -42,7 +48,7 @@ sudo make install              # installs /usr/local/bin/chntpw-ng + man page
 
 ```bash
 dpkg-buildpackage -us -uc -b
-sudo apt install ../chntpw-ng_1.1.2_amd64.deb   # filename matches your arch
+sudo apt install ../chntpw-ng_1.1.2_arm64.deb   # filename matches your arch
 ```
 
 Or download from GitHub Releases:
@@ -75,17 +81,25 @@ chntpw-ng autodetect /mnt/windows
 
 # Scan all block devices and USB disks for Windows hives
 chntpw-ng scan /mnt/windows
-```
+
+# Show password status for a user
+chntpw-ng show SAM --user Administrator --system ~/SYSTEM
 
 If `--system` is omitted, the tool looks for a `SYSTEM` hive next to the SAM
 hive. Non-ASCII usernames can always be addressed by RID.
 
 See `man chntpw-ng` for full option documentation.
 
-## Wiki / Documentation
+## Wiki
 
-* **[Docs for Beginners (`docs/WIKI-v1-Beginners.md`)](docs/WIKI-v1-Beginners.md)** — step-by-step guide for first-time users
-* **[Docs for Advanced Users (`docs/WIKI-v2-Advanced.md`)](docs/WIKI-v2-Advanced.md)** — technical internals, crypto, and development
+* **[Beginner's Guide (Wiki v1)](wiki/WIKI-v1-Beginners.md)** — step-by-step guide for first-time users
+* **[Advanced Technical Guide (Wiki v2)](wiki/WIKI-v2-Advanced.md)** — internals, crypto, REGF parsing, boot key derivation
+
+## License
+
+This project is licensed under the **GPL-3.0-or-later** License.
+
+See the [LICENSE](LICENSE) file for details.
 
 ## Security warning
 

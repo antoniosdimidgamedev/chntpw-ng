@@ -1,0 +1,12 @@
+Package: chntpw-ng-dbgsym
+Source: chntpw-ng
+Version: 1.1.2
+Auto-Built-Package: debug-symbols
+Architecture: arm64
+Maintainer: chntpw-ng project <chntpw-ng@example.com>
+Installed-Size: 123
+Depends: chntpw-ng (= 1.1.2)
+Section: debug
+Priority: optional
+Description: debug symbols for chntpw-ng
+Build-Ids: d923282032dbdd1acff5b6a17aed5e968ce7002a

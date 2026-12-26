@@ -1,0 +1,111 @@
+.TH CHNTPW\-NG 1 "2026\-12\-25" "chntpw\-ng 1.1.2" "User Commands"
+.SH NAME
+chntpw\-ng \- next\-generation offline Windows SAM/registry editor for Windows 8/10/11
+.SH SYNOPSIS
+.B chntpw\-ng
+.I command
+.RI [ options ]
+.I hive
+.RI [ options ]
+
+.SH DESCRIPTION
+.SH DESCRIPTION
+.B chntpw\-ng
+is a standalone C tool for inspecting and editing Windows NT registry hives
+offline, with specific support for the SAM hive layout used by Windows 8, 10,
+and 11 (including AES\-128\-CBC
+.BR SAM_HASH_AES
+password verifiers).
+.PP
+It does not require any external libraries. By default all modifying commands
+perform a dry run; use
+.B \-\-write
+to apply changes. Before writing, a
+.I .bak
+copy of the hive is created unless
+.B \-\-no\-backup
+is given. Both REGF header sequence numbers (at 0x04 and 0x08) are incremented
+on clean hives and the XOR\-32 header checksum (at 0x1FC) is recalculated;
+modifying a hive with an inconsistent header is refused to avoid a
+.B 0xc0000218
+boot failure.
+.SH COMMANDS
+.TP
+.BI "list " hive
+List local user accounts in a SAM hive (RID, username, disabled and lockout
+status, account control bits, and full name).
+.TP
+.BI "detail " hive " \-\-user " name|RID
+Show detailed information for one user.
+.TP
+.BI "probe " hive " \-\-user " name|RID
+Hex\-dump the user's F block (account state data).
+.TP
+.BI "reset " hive " \-\-user " name|RID " [\-\-unlock] [\-\-write] [\-\-no\-backup]"
+Reset the user's password. By default the password is set to blank (empty);
+use
+.B \-\-password
+to set a specific password. LM hash is cleared. When the matching SYSTEM hive
+is available, the hashed boot key is derived and a valid encrypted NTLM hash
+is written; otherwise the operation is limited to dry runs.
+.TP
+.BI "unlock " hive " \-\-user " name|RID " [\-\-write] [\-\-no\-backup]"
+Clear the disabled and auto\-lock account control bits and reset
+BadPasswordCount.
+.TP
+.BI "autodetect " windows\-root
+Locate registry hives under
+.IR windows\-root /Windows/System32/config.
+.TP
+.BI "scan " "[root]"
+Scan all block devices and attached disks for Windows registry hives.
+Locate hives under given root, or scan /proc/partitions and known USB paths.
+.SH OPTIONS
+.TP
+.BI "\-\-user " name|RID
+Target user. RID may be decimal or hexadecimal (e.g. 0x1F4). Non\-ASCII
+usernames can always be selected by RID.
+.TP
+.BI "\-\-password " password
+Set this password instead of a blank password (for
+.BR reset ).
+.TP
+.BI "\-\-system " path
+Path to the SYSTEM hive containing the LSA class names used to derive the boot
+key. If omitted, a file named
+.I SYSTEM
+next to the SAM hive is used.
+.TP
+.B \-\-unlock
+Also clear disabled and lockout flags when resetting the password.
+.TP
+.B \-\-write
+Apply changes to the hive file instead of only printing a dry run.
+.TP
+.B \-\-no\-backup
+Do not create a
+.I .bak
+backup before writing.
+.TP
+.B \-\-version
+Print version and exit.
+.TP
+.B \-h, \-\-help
+Print usage and exit.
+.SH EXAMPLES
+.TP
+.B chntpw\-ng list /mnt/windows/Windows/System32/config/SAM
+List all local users.
+.TP
+.B chntpw\-ng reset /mnt/windows/Windows/System32/config/SAM \-\-user Administrator \-\-unlock \-\-write
+Blank the Administrator password and re\-enable the account.
+.TP
+.B chntpw\-ng reset SAM \-\-user 0x3E8 \-\-password 'S3cret!' \-\-system SYSTEM \-\-write
+Set a password for RID 1000 using an explicit SYSTEM hive path.
+.SH CAVEATS
+Offline password resets can invalidate DPAPI/EFS user secrets and BitLocker
+protectors. Only use on systems you own or are authorized to administer.
+.SH SEE ALSO
+.BR chntpw (8)
+.SH AUTHOR
+chntpw\-ng project

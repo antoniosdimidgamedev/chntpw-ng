@@ -1,0 +1,13 @@
+#!/usr/bin/make -f
+
+%:
+	dh $@
+
+override_dh_auto_build:
+	$(MAKE)
+
+override_dh_auto_install:
+	$(MAKE) install DESTDIR=$(CURDIR)/debian/chntpw-ng PREFIX=/usr
+	install -d $(CURDIR)/debian/chntpw-ng/usr/share/doc/chntpw-ng/docs
+	install -m 0644 docs/WIKI-v1-Beginners.md $(CURDIR)/debian/chntpw-ng/usr/share/doc/chntpw-ng/docs/
+	install -m 0644 docs/WIKI-v2-Advanced.md $(CURDIR)/debian/chntpw-ng/usr/share/doc/chntpw-ng/docs/
